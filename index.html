@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Controle de Gastos</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Controle de Gastos">
+<link rel="apple-touch-icon" href="icon.png">
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background:#f3f4f6;
+  padding:16px;
+}
+h1 {
+  text-align:center;
+  color:#2563eb;
+}
+.card {
+  background:#fff;
+  padding:16px;
+  margin-bottom:16px;
+  border-radius:8px;
+}
+input, select, button {
+  width:100%;
+  padding:10px;
+  margin-top:8px;
+}
+button {
+  background:#2563eb;
+  color:#fff;
+  border:none;
+  font-size:16px;
+}
+.saldo {
+  font-size:22px;
+  font-weight:bold;
+  text-align:center;
+}
+.resumo {
+  text-align:center;
+  margin-top:8px;
+}
+li {
+  display:flex;
+  justify-content:space-between;
+  padding:6px 0;
+}
+.receita { color:green; }
+.despesa { color:red; }
+</style>
+</head>
+
+<body>
+
+<h1>💰 Controle de Gastos</h1>
+
+<div class="card">
+  <div class="saldo" id="saldo">Saldo: R$ 0,00</div>
+  <div class="resumo" id="resumo"></div>
+</div>
+
+<div class="card">
+  <label>Mês</label>
+  <select id="mesFiltro"></select>
+
+  <label>Ano</label>
+  <select id="anoFiltro"></select>
+</div>
+
+<div class="card">
+  <input id="descricao" placeholder="Descrição">
+  <input id="valor" type="number" placeholder="Valor">
+  <select id="tipo">
+    <option value="receita">Receita</option>
+    <option value="despesa">Despesa</option>
+  </select>
+  <button id="btnAdicionar">Adicionar</button>
+</div>
+
+<ul id="lista"></ul>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+
+  const meses = [
+    "Janeiro","Fevereiro","Março","Abril","Maio","Junho",
+    "Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"
+  ];
+
+  let dados = JSON.parse(localStorage.getItem("gastos")) || [];
+
+  const mesFiltro = document.getElementById("mesFiltro");
+  const anoFiltro = document.getElementById("anoFiltro");
+  const lista = document.getElementById("lista");
+
+  function salvar() {
+    localStorage.setItem("gastos", JSON.stringify(dados));
+  }
+
+  function carregarFiltros() {
+    // Mês
+    mesFiltro.innerHTML = `<option value="todos">Ano inteiro</option>`;
+    meses.forEach((mes, i) => {
+      mesFiltro.innerHTML += `<option value="${i}">${mes}</option>`;
+    });
+
+    // Ano
+    const anoAtual = new Date().getFullYear();
+    let anos = [...new Set(dados.map(d => d.ano))];
+
+    if (!anos.includes(anoAtual)) anos.push(anoAtual);
+    anos.sort();
+
+    anoFiltro.innerHTML = "";
+    anos.forEach(a => {
+      anoFiltro.innerHTML += `<option value="${a}">${a}</option>`;
+    });
+
+    anoFiltro.value = anoAtual;
+  }
+
+  function render() {
+    lista.innerHTML = "";
+
+    const mes = mesFiltro.value;
+    const ano = parseInt(anoFiltro.value);
+
+    let totalReceita = 0;
+    let totalDespesa = 0;
+
+    dados
+      .filter(d =>
+        d.ano === ano &&
+        (mes === "todos" || d.mes == mes)
+      )
+      .forEach(d => {
+        const li = document.createElement("li");
+        li.className = d.tipo;
+        li.innerHTML = `<span>${d.descricao}</span><span>R$ ${d.valor.toFixed(2)}</span>`;
+        lista.appendChild(li);
+
+        if (d.tipo === "receita") totalReceita += d.valor;
+        else totalDespesa += d.valor;
+      });
+
+    const saldo = totalReceita - totalDespesa;
+
+    document.getElementById("saldo").innerText =
+      `Saldo: R$ ${saldo.toFixed(2)}`;
+
+    document.getElementById("resumo").innerText =
+      `Receitas: R$ ${totalReceita.toFixed(2)} | Despesas: R$ ${totalDespesa.toFixed(2)}`;
+  }
+
+  document.getElementById("btnAdicionar").addEventListener("click", () => {
+    const descricao = document.getElementById("descricao").value;
+    const valor = parseFloat(document.getElementById("valor").value);
+    const tipo = document.getElementById("tipo").value;
+
+    if (!descricao || !valor) {
+      alert("Preencha todos os campos");
+      return;
+    }
+
+    const data = new Date();
+
+    dados.push({
+      descricao,
+      valor,
+      tipo,
+      mes: data.getMonth(),
+      ano: data.getFullYear()
+    });
+
+    salvar();
+    carregarFiltros();
+    render();
+
+    document.getElementById("descricao").value = "";
+    document.getElementById("valor").value = "";
+  });
+
+  mesFiltro.addEventListener("change", render);
+  anoFiltro.addEventListener("change", render);
+
+  carregarFiltros();
+  render();
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("service-worker.js");
+}
+
+
+});
+</script>
+
+</body>
+</html>
