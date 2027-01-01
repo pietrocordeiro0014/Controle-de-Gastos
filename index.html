@@ -3,202 +3,322 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Controle de Gastos</title>
+<title>Pietro Cordeiro Financial</title>
 
-<link rel="manifest" href="manifest.json">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Controle de Gastos">
-<link rel="apple-touch-icon" href="icon.png">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <style>
-body {
-  font-family: Arial, sans-serif;
-  background:#f3f4f6;
+:root{
+  --primary:#2563eb;
+  --bg:#f4f6fb;
+  --card:#ffffff;
+}
+body{
+  margin:0;
   padding:16px;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial;
+  background:var(--bg);
 }
-h1 {
-  text-align:center;
-  color:#2563eb;
+.header{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  margin-bottom:20px;
+  cursor:pointer;
 }
-.card {
-  background:#fff;
+.header img{width:56px;border-radius:14px;}
+.tabs{
+  display:none;
+  background:#e5e7eb;
+  border-radius:18px;
+  overflow:hidden;
+  margin-bottom:16px;
+}
+.tabs button{
+  flex:1;
+  padding:14px;
+  border:none;
+  background:transparent;
+  cursor:pointer;
+}
+.tabs button.active{
+  background:var(--primary);
+  color:#fff;
+}
+.card{
+  background:var(--card);
+  border-radius:18px;
   padding:16px;
   margin-bottom:16px;
-  border-radius:8px;
 }
-input, select, button {
+label{font-size:13px;}
+input,select{
   width:100%;
-  padding:10px;
-  margin-top:8px;
+  padding:14px;
+  border-radius:14px;
+  border:1px solid #e2e8f0;
+  margin-bottom:12px;
 }
-button {
-  background:#2563eb;
-  color:#fff;
+.primary{
+  width:100%;
+  padding:14px;
   border:none;
-  font-size:16px;
+  border-radius:16px;
+  background:var(--primary);
+  color:#fff;
 }
-.saldo {
-  font-size:22px;
-  font-weight:bold;
-  text-align:center;
-}
-.resumo {
-  text-align:center;
-  margin-top:8px;
-}
-li {
+.hidden{display:none;}
+ul{list-style:none;padding:0;}
+li{
   display:flex;
   justify-content:space-between;
-  padding:6px 0;
+  align-items:center;
+  padding:8px 0;
+  border-bottom:1px solid #e5e7eb;
 }
-.receita { color:green; }
-.despesa { color:red; }
+.receita{color:#16a34a;}
+.despesa{color:#dc2626;}
+.investimento{color:#7c3aed;}
+.saldo{
+  font-size:22px;
+  text-align:center;
+  font-weight:bold;
+}
+.saldo.positivo{color:#16a34a;}
+.saldo.negativo{color:#dc2626;}
+
+/* HOME */
+.home{
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:70vh;
+}
+.home-card{
+  background:#4f46e5;
+  color:#fff;
+  width:320px;
+  border-radius:28px;
+  padding:24px;
+  text-align:center;
+  box-shadow:0 20px 40px rgba(0,0,0,.25);
+}
+.home-card img{
+  width:140px;
+  margin-bottom:16px;
+}
+.home-card button{
+  margin-top:20px;
+  width:100%;
+  padding:14px;
+  border:none;
+  border-radius:16px;
+  background:#fff;
+  color:#4f46e5;
+  font-weight:bold;
+  cursor:pointer;
+}
 </style>
 </head>
 
 <body>
 
-<h1>💰 Controle de Gastos</h1>
-
-<div class="card">
-  <div class="saldo" id="saldo">Saldo: R$ 0,00</div>
-  <div class="resumo" id="resumo"></div>
+<!-- HEADER / LOGO (CLICÁVEL) -->
+<div class="header" onclick="voltarHome()">
+  <img src="logo.png">
+  <div>
+    <h2>Pietro Cordeiro</h2>
+    <small>Financial</small>
+  </div>
 </div>
 
-<div class="card">
-  <label>Mês</label>
-  <select id="mesFiltro"></select>
-
-  <label>Ano</label>
-  <select id="anoFiltro"></select>
+<!-- HOME -->
+<div id="telaHome" class="home">
+  <div class="home-card">
+    <img src="logo.png">
+    <h2>Pietro Cordeiro</h2>
+    <p>Financial</p>
+    <p>Controle financeiro inteligente</p>
+    <button onclick="entrarApp()">Entrar</button>
+  </div>
 </div>
 
-<div class="card">
-  <input id="descricao" placeholder="Descrição">
-  <input id="valor" type="number" placeholder="Valor">
-  <select id="tipo">
-    <option value="receita">Receita</option>
-    <option value="despesa">Despesa</option>
-  </select>
-  <button id="btnAdicionar">Adicionar</button>
+<!-- TABS -->
+<div class="tabs" id="tabs">
+  <button id="tabLancar" class="active">Lançar</button>
+  <button id="tabConsultar">Consultar</button>
+  <button id="tabGraficos">Gráficos</button>
 </div>
 
-<ul id="lista"></ul>
+<!-- LANÇAR -->
+<div id="telaLancar" class="hidden">
+  <div class="card">
+    <label>Tipo</label>
+    <select id="tipo">
+      <option value="receita">Receita</option>
+      <option value="despesa">Despesa</option>
+      <option value="investimento">Investimento</option>
+    </select>
+
+    <label>Descrição</label>
+    <input id="descricao">
+
+    <label>Valor</label>
+    <input id="valor" type="number">
+
+    <label>Mês</label>
+    <select id="mes"></select>
+
+    <label>Ano</label>
+    <select id="ano"></select>
+
+    <button class="primary" id="salvar">Salvar</button>
+  </div>
+</div>
+
+<!-- CONSULTAR -->
+<div id="telaConsultar" class="hidden">
+  <div class="card">
+    <label>Mês</label>
+    <select id="mesFiltro"></select>
+    <label>Ano</label>
+    <select id="anoFiltro"></select>
+  </div>
+
+  <div class="card">
+    <div id="saldo" class="saldo"></div>
+  </div>
+
+  <div class="card">
+    <ul id="lista"></ul>
+  </div>
+</div>
+
+<!-- GRÁFICOS -->
+<div id="telaGraficos" class="hidden">
+  <div class="card">
+    <label>Ano</label>
+    <select id="anoGrafico"></select>
+  </div>
+
+  <div class="card">
+    <h3>Resumo Anual</h3>
+    <canvas id="graficoAnual"></canvas>
+  </div>
+</div>
 
 <script>
-document.addEventListener("DOMContentLoaded", () => {
+const meses=["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+let dados=JSON.parse(localStorage.getItem("dados"))||[];
 
-  const meses = [
-    "Janeiro","Fevereiro","Março","Abril","Maio","Junho",
-    "Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"
-  ];
-
-  let dados = JSON.parse(localStorage.getItem("gastos")) || [];
-
-  const mesFiltro = document.getElementById("mesFiltro");
-  const anoFiltro = document.getElementById("anoFiltro");
-  const lista = document.getElementById("lista");
-
-  function salvar() {
-    localStorage.setItem("gastos", JSON.stringify(dados));
-  }
-
-  function carregarFiltros() {
-    // Mês
-    mesFiltro.innerHTML = `<option value="todos">Ano inteiro</option>`;
-    meses.forEach((mes, i) => {
-      mesFiltro.innerHTML += `<option value="${i}">${mes}</option>`;
-    });
-
-    // Ano
-    const anoAtual = new Date().getFullYear();
-    let anos = [...new Set(dados.map(d => d.ano))];
-
-    if (!anos.includes(anoAtual)) anos.push(anoAtual);
-    anos.sort();
-
-    anoFiltro.innerHTML = "";
-    anos.forEach(a => {
-      anoFiltro.innerHTML += `<option value="${a}">${a}</option>`;
-    });
-
-    anoFiltro.value = anoAtual;
-  }
-
-  function render() {
-    lista.innerHTML = "";
-
-    const mes = mesFiltro.value;
-    const ano = parseInt(anoFiltro.value);
-
-    let totalReceita = 0;
-    let totalDespesa = 0;
-
-    dados
-      .filter(d =>
-        d.ano === ano &&
-        (mes === "todos" || d.mes == mes)
-      )
-      .forEach(d => {
-        const li = document.createElement("li");
-        li.className = d.tipo;
-        li.innerHTML = `<span>${d.descricao}</span><span>R$ ${d.valor.toFixed(2)}</span>`;
-        lista.appendChild(li);
-
-        if (d.tipo === "receita") totalReceita += d.valor;
-        else totalDespesa += d.valor;
-      });
-
-    const saldo = totalReceita - totalDespesa;
-
-    document.getElementById("saldo").innerText =
-      `Saldo: R$ ${saldo.toFixed(2)}`;
-
-    document.getElementById("resumo").innerText =
-      `Receitas: R$ ${totalReceita.toFixed(2)} | Despesas: R$ ${totalDespesa.toFixed(2)}`;
-  }
-
-  document.getElementById("btnAdicionar").addEventListener("click", () => {
-    const descricao = document.getElementById("descricao").value;
-    const valor = parseFloat(document.getElementById("valor").value);
-    const tipo = document.getElementById("tipo").value;
-
-    if (!descricao || !valor) {
-      alert("Preencha todos os campos");
-      return;
-    }
-
-    const data = new Date();
-
-    dados.push({
-      descricao,
-      valor,
-      tipo,
-      mes: data.getMonth(),
-      ano: data.getFullYear()
-    });
-
-    salvar();
-    carregarFiltros();
-    render();
-
-    document.getElementById("descricao").value = "";
-    document.getElementById("valor").value = "";
-  });
-
-  mesFiltro.addEventListener("change", render);
-  anoFiltro.addEventListener("change", render);
-
-  carregarFiltros();
-  render();
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("service-worker.js");
+function entrarApp(){
+  telaHome.style.display="none";
+  tabs.style.display="flex";
+  mostrar("Lancar");
 }
 
+function voltarHome(){
+  telaHome.style.display="flex";
+  tabs.style.display="none";
+  telaLancar.classList.add("hidden");
+  telaConsultar.classList.add("hidden");
+  telaGraficos.classList.add("hidden");
+}
 
-});
+function carregarDatas(){
+  meses.forEach((m,i)=>{
+    mes.innerHTML+=`<option value="${i}">${m}</option>`;
+    mesFiltro.innerHTML+=`<option value="${i}">${m}</option>`;
+  });
+  const a=new Date().getFullYear();
+  for(let y=a-2;y<=a+2;y++){
+    ano.innerHTML+=`<option>${y}</option>`;
+    anoFiltro.innerHTML+=`<option>${y}</option>`;
+    anoGrafico.innerHTML+=`<option>${y}</option>`;
+  }
+  mes.value=mesFiltro.value=new Date().getMonth();
+  ano.value=anoFiltro.value=anoGrafico.value=a;
+}
+
+salvar.onclick=()=>{
+  dados.push({
+    tipo:tipo.value,
+    descricao:descricao.value,
+    valor:+valor.value,
+    mes:+mes.value,
+    ano:+ano.value
+  });
+  localStorage.setItem("dados",JSON.stringify(dados));
+  valor.value="";
+  descricao.value="";
+  alert("Salvo com sucesso!");
+};
+
+function renderConsulta(){
+  lista.innerHTML="";
+  let total=0;
+  dados.forEach(d=>{
+    if(d.mes==mesFiltro.value && d.ano==anoFiltro.value){
+      lista.innerHTML+=`
+        <li class="${d.tipo}">
+          <span>${d.descricao}</span>
+          <span>R$ ${d.valor.toFixed(2)}</span>
+        </li>`;
+      total+= d.tipo==="receita"?d.valor:-d.valor;
+    }
+  });
+  saldo.innerText=`Saldo: R$ ${total.toFixed(2)}`;
+  saldo.className="saldo "+(total>=0?"positivo":"negativo");
+}
+
+let grafico;
+function renderGrafico(){
+  const anoSel=+anoGrafico.value;
+  let r=Array(12).fill(0),d=Array(12).fill(0);
+  dados.forEach(x=>{
+    if(x.ano===anoSel){
+      if(x.tipo==="receita") r[x.mes]+=x.valor;
+      if(x.tipo==="despesa") d[x.mes]+=x.valor;
+    }
+  });
+  if(grafico) grafico.destroy();
+  grafico=new Chart(graficoAnual,{
+    data:{
+      labels:meses,
+      datasets:[
+        {type:"bar",label:"Receitas",data:r,backgroundColor:"#16a34a"},
+        {type:"bar",label:"Despesas",data:d,backgroundColor:"#dc2626"}
+      ]
+    }
+  });
+}
+
+function mostrar(t){
+  telaLancar.classList.add("hidden");
+  telaConsultar.classList.add("hidden");
+  telaGraficos.classList.add("hidden");
+  tabLancar.classList.remove("active");
+  tabConsultar.classList.remove("active");
+  tabGraficos.classList.remove("active");
+
+  document.getElementById("tela"+t).classList.remove("hidden");
+  document.getElementById("tab"+t).classList.add("active");
+
+  if(t==="Consultar") renderConsulta();
+  if(t==="Graficos") renderGrafico();
+}
+
+tabLancar.onclick=()=>mostrar("Lancar");
+tabConsultar.onclick=()=>mostrar("Consultar");
+tabGraficos.onclick=()=>mostrar("Graficos");
+
+mesFiltro.onchange=renderConsulta;
+anoFiltro.onchange=renderConsulta;
+anoGrafico.onchange=renderGrafico;
+
+carregarDatas();
 </script>
 
 </body>
 </html>
+
